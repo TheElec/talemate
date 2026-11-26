@@ -368,9 +368,11 @@ export default {
         }
       });
     },
+    // Cycle: player (null) -> each non-player active character -> narrator -> player.
+    // The player is filtered out up front because its position in
+    // activeCharacters follows scene.actors order, which is insertion order:
+    // characters activated after the player sit behind it in the list.
     cycleActAs() {
-      const playerCharacterName = this.playerCharacterName;
-
       if (!this.activeCharacters || this.activeCharacters.length === 0) {
         this.$emit('update:actAs', '$narrator');
         return;
@@ -381,31 +383,10 @@ export default {
         return;
       }
 
-      let selectedCharacter = null;
-      let foundActAs = false;
-
-      for (const characterName of this.activeCharacters) {
-        if (this.actAs === '$narrator') {
-          selectedCharacter = characterName;
-          break;
-        }
-        if (this.actAs === null && characterName !== playerCharacterName) {
-          selectedCharacter = characterName;
-          break;
-        }
-        if (foundActAs) {
-          selectedCharacter = characterName;
-          break;
-        } else if (characterName === this.actAs) {
-          foundActAs = true;
-        }
-      }
-
-      if (selectedCharacter === null || selectedCharacter === playerCharacterName) {
-        this.$emit('update:actAs', '$narrator');
-      } else {
-        this.$emit('update:actAs', selectedCharacter);
-      }
+      const npcs = this.activeCharacters.filter((name) => name !== this.playerCharacterName);
+      // an actAs no longer in the list (character left the scene) restarts at the first npc
+      const index = this.actAs === null ? -1 : npcs.indexOf(this.actAs);
+      this.$emit('update:actAs', npcs[index + 1] ?? '$narrator');
     },
   },
 };
